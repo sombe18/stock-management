@@ -445,8 +445,12 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="two"><label class="f">Island<input id="s_island" value="${esc(s.island)}"></label><label class="f">Atoll<input id="s_atoll" value="${esc(s.atoll)}"></label></div>
  <div class="two"><label class="f">Country<input id="s_country" value="${esc(s.country)}"></label><label class="f">Backup reminder (days)<input id="s_rem" type="number" min="1" max="60" inputmode="numeric" value="${s.reminderDays}"></label></div>
  <button class="btn" type="submit">Save details</button></form></details>
+ <div class="sec">DELETE DATA</div>
+ <section class="card pad"><div style="font-size:15px;font-weight:600;color:#B42318">Delete all stock data</div>
+ <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
+ <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.4</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.5</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Backup & settings',back:'#/home',tab:'none',html}};
 
@@ -543,6 +547,11 @@ const App={
    await DB.write(['items','txns','meta'],t=>{const I=t.objectStore('items'),X=t.objectStore('txns'),M=t.objectStore('meta');I.clear();X.clear();M.clear();
     for(const i of obj.items)I.put(i);for(const x of obj.txns)X.put(x);M.put({key:'settings',value:{...DEF,...obj.settings}});M.put({key:'seq',value:obj.seq||{}})});
    await load();toast('Backup restored');go('#/home');render()}catch(e){alert('Could not restore: '+(e.message||'the file could not be read.'))}},
+ async wipe(){const ni=S.items.length,nt=S.txns.length;if(!ni&&!nt)return;
+  if(!confirm(`Delete ALL stock data on this phone?\n\n${ni} items and ${nt} stock records will be permanently deleted.\nStation details are kept.\n\nThis cannot be undone.${S.settings.lastBackup?'':'\n\nYou have NOT made a backup yet.'}`))return;
+  const t=prompt('To confirm, type DELETE in capital letters:');if(t===null)return;if(t.trim()!=='DELETE')return alert('Nothing was deleted. You must type DELETE exactly.');
+  try{await DB.write(['items','txns','meta'],tr=>{tr.objectStore('items').clear();tr.objectStore('txns').clear();tr.objectStore('meta').put({key:'seq',value:{}})});
+   S.items=[];S.txns=[];S.seq={};S.ui.imp=null;toast('All stock data deleted');go('#/home');render()}catch(e){alert('Could not delete: '+e.message)}},
  async saveStation(){const g=k=>$('#s_'+k).value.trim();const rd=parseInt(g('rem'),10);
   await saveSettings({userName:g('user'),reviewer:g('rev'),station:g('station')||DEF.station,island:g('island'),atoll:g('atoll'),country:g('country')||'Maldives',reminderDays:rd>0?rd:7});toast('Details saved');render()}
 };
