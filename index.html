@@ -22,7 +22,7 @@ header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px sol
 .iconbtn{width:44px;height:44px;border:0;background:transparent;color:#3F3F46;display:flex;align-items:center;justify-content:center;border-radius:10px;text-decoration:none;cursor:pointer}
 main{flex:1;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;display:flex;flex-direction:column;gap:12px}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-start;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
-nav.tabs a{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--mut);font-size:11px;font-weight:500}
+nav.tabs a{width:58px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--mut);font-size:11px;font-weight:500}
 nav.tabs a.on{color:var(--navy);font-weight:700}
 nav.tabs a.fab{color:var(--navy);font-weight:600}
 nav.tabs a.fab span{width:50px;height:50px;margin-top:-22px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(35,29,74,.3)}
@@ -194,7 +194,7 @@ async function recordTxn(d){ // d:{type,itemId,qty,date,party,purpose,ref,remark
 function parse(){const h=location.hash.replace(/^#\/?/,'');const[path,qs]=h.split('?');const parts=path.split('/');const q=Object.fromEntries(new URLSearchParams(qs||''));return{name:parts[0]||'home',id:parts[1]||'',q}}
 const go=h=>{location.hash=h};
 window.addEventListener('hashchange',render);
-const TABS=[['home','Home','home'],['items','Items','items'],['record','Record','plus'],['history','History','hist'],['backup','Settings','gearF']];
+const TABS=[['home','Home','home'],['items','Items','items'],['import','Import','sheet'],['record','Record','plus'],['history','History','hist'],['backup','Settings','gearF']];
 function render(){const r=parse();const V=VIEWS[r.name]||VIEWS.home;const out=V(r);
  document.title=out.title==='Home'?'Station Stock':out.title+' · Station Stock';
  const head=out.noHead?'':`<div class="ph">${out.back?`<a class="iconbtn" href="${out.back}" aria-label="Back" style="margin-left:-12px">${ic('back','width:24px;height:24px')}</a>`:''}<h1>${esc(out.title)}</h1>${out.action||''}</div>`;
@@ -385,7 +385,7 @@ VIEWS.import=()=>{const P=S.ui.imp;
   <div class="btns"><button class="btn" onclick="App.impCancel()">Cancel</button><button class="btn p" onclick="App.impGo()" ${n?'':'disabled'}>Add ${n} item${n===1?'':'s'}</button></div></div>
   ${P.bad.length?`<div class="sec">SKIPPED (${P.bad.length})</div><section class="card">${P.bad.slice(0,100).map(b=>`<div class="row"><div class="grow"><div class="t1">${esc(b.name)}</div><div class="t2" style="color:#B42318">Row ${b.line}: ${esc(b.why)}</div></div></div>`).join('')}</section>`:''}
   ${n?`<div class="sec">TO BE ADDED</div><section class="card">${P.ok.slice(0,200).map(r=>`<div class="row"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(r.code)}${r.category?' · '+esc(r.category):''}${r.min?' · min '+fmt(r.min):''}</div></div><span class="qty">${fmt(r.qty)} <small>${esc(r.unit)}</small></span></div>`).join('')}${n>200?`<div class="hint" style="padding:10px 14px">…and ${n-200} more</div>`:''}</section>`:''}`;
-  return{title:'Import items',back:'#/items',tab:'items',html}}
+  return{title:'Import items',tab:'import',html}}
  const html=`<div class="card pad"><div style="font-size:15px;font-weight:600">Add many items at once</div>
  <div class="hint" style="font-size:13px;color:#3F3F46">Use a spreadsheet with one item per row. Columns (header row in the first line):<br><b>Item name</b>, Item code, Category, Unit, <b>Quantity now</b>, Minimum stock, Storage location, Description.<br>Only Item name is required. Empty codes are created for you.</div>
  <button class="btn" onclick="App.impTemplate()">${ic('sheet')}Download empty template</button>
@@ -395,7 +395,7 @@ VIEWS.import=()=>{const P=S.ui.imp;
  <div class="card pad"><div class="hint">One item per line: <b>Name, Unit, Quantity, Minimum, Category</b>. You can also copy rows straight from Excel or Google Sheets.</div>
  <textarea id="imp_text" rows="8" placeholder="A4 paper, Packets, 40, 30, Stationery&#10;Ballpoint pens, Boxes, 18, 5, Stationery&#10;Floor cleaner, Litres, 20, 10, Cleaning" style="font-size:15px"></textarea>
  <button class="btn" onclick="App.impPaste()">Check list</button></div>`;
- return{title:'Import items',back:'#/items',tab:'items',html}};
+ return{title:'Import items',tab:'import',html}};
 
 /* ---------- reports ---------- */
 function calc(from,to){const by={};for(const t of S.txns)(by[t.itemId]=by[t.itemId]||[]).push(t);const rows=[];
@@ -453,7 +453,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.9</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.0</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
