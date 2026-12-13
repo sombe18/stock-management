@@ -216,7 +216,7 @@ VIEWS.home=()=>{const a=active();const low=a.filter(i=>st(i)==='low'),out=a.filt
   else if(days>=s.reminderDays)bk=`<a class="note" href="#/backup">${ic('down')}<span class="grow">Last backup ${days} days ago. Back up now so the records are safe if this phone is lost.</span>${ic('chev')}</a>`}
  const restock=[...out,...low].slice(0,6);
  let html=`<div style="display:flex;align-items:center;gap:12px"><img src="logo.png" alt="Maldives Police Service logo" style="width:38px;height:48px;object-fit:contain"><div><div style="font-size:15px;font-weight:600;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.atoll)} · ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}</div></div></div>${bk}`;
- if(!S.items.length){html+=`<div class="card pad"><div style="font-size:16px;font-weight:600">Welcome</div><div class="hint" style="font-size:14px">Start by adding your stock items with the quantity you have now. After that, record stock in and stock out as things happen.</div>${s.userName?'':`<label class="f">Your name <span class="o">(shown as “Recorded by”)</span><input id="wname" placeholder="e.g. Yaish" autocomplete="name"></label><button class="btn" onclick="App.saveName()">Save name</button>`}<a class="btn p" href="#/itemform">${ic('plus')}Add first item</a></div>`;return{title:'Home',html,action:hGear()}}
+ if(!S.items.length){html+=`<div class="card pad"><div style="font-size:16px;font-weight:600">Welcome</div><div class="hint" style="font-size:14px">Start by adding your stock items with the quantity you have now. After that, record stock in and stock out as things happen.</div>${s.userName?'':`<label class="f">Your name <span class="o">(shown as “Recorded by”)</span><input id="wname" placeholder="e.g. Yaish" autocomplete="name"></label><button class="btn" onclick="App.saveName()">Save name</button>`}<a class="btn p" href="#/itemform">${ic('plus')}Add first item</a><a class="btn" href="#/import">${ic('sheet')}Import a list (Excel)</a></div>`;return{title:'Home',html,action:hGear()}}
  html+=`<div class="stats"><div class="card stat"><span>Stock items</span><b>${fmt(a.length)}</b></div><div class="card stat"><span>Low / out of stock</span><b><span style="color:#B54708">${low.length}</span> <span style="color:#A1A1AA;font-weight:400">/</span> <span style="color:#B42318">${out.length}</span></b></div><div class="card stat"><span>Received this month</span><b>${fmt(rec)}</b></div><div class="card stat"><span>Issued this month</span><b>${fmt(iss)}</b></div></div>
  <div class="btns"><a class="btn p" href="#/record?type=in">${ic('down')}Stock in</a><a class="btn" href="#/record?type=out">${ic('up')}Stock out</a></div>
  <section class="card"><div class="hd"><h2>Needs restocking</h2><a href="#/items?f=low" style="font-size:13px;font-weight:600">See all</a></div>${restock.length?restock.map(i=>`<a class="row" href="#/item/${i.id}"><div class="grow"><div class="t1">${esc(i.name)}</div><div class="t2">${fmt(i.qty)} of min ${fmt(i.min)} ${esc(i.unit)}</div></div>${badge(i)}</a>`).join(''):`<div class="empty" style="padding:16px">Everything is above its minimum level.</div>`}</section>`;
@@ -230,7 +230,7 @@ VIEWS.items=r=>{if(r.q.f){S.ui.iflt=r.q.f==='low'?'need':r.q.f}
  const n={all:a.length,need:a.filter(i=>st(i)!=='ok').length,out:a.filter(i=>st(i)==='out').length,arc:S.items.length-a.length};
  const chip=(k,l)=>`<button class="chip ${f===k?'on':''}" onclick="App.iflt('${k}')">${l} ${n[k]}</button>`;
  const html=`<label style="display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--mut)">${ic('search')}<input id="iq" type="search" aria-label="Search items" placeholder="Search name, code or category" value="${esc(S.ui.q)}" oninput="App.iq(this.value)" style="border:0;height:44px;padding:0;outline:0"></label>
- <div class="chips">${chip('all','All')}${chip('need','Low & out')}${chip('out','Out')}${chip('arc','Archived')}</div>
+ <div class="chips">${chip('all','All')}${chip('need','Low & out')}${chip('out','Out')}${chip('arc','Archived')}<a class="chip" href="#/import" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--navy);font-weight:600">${ic('sheet','width:16px;height:16px')}Import list</a></div>
  <section class="card" id="ilist">${list.length?list.map(itemRow).join(''):`<div class="empty">${S.items.length?'No items match.':'No items yet.'}<br><a href="#/itemform" style="font-weight:600">Add an item</a></div>`}</section>`;
  return{title:'Items',html,action:`<a class="iconbtn" href="#/itemform" aria-label="Add item" style="color:var(--navy)">${ic('plus','width:24px;height:24px')}</a>`}};
 
@@ -295,6 +295,83 @@ VIEWS.history=()=>{const u=S.ui;const months=[...new Set(S.txns.map(t=>t.date.sl
  <div class="hint" style="display:flex;gap:8px">${ic('lock','width:14px;height:14px;margin-top:1px')}<span>Saved records can't be edited or deleted. To fix a mistake, use Adjust with a reason.</span></div>`;
  return{title:'History',html}};
 
+/* ---------- bulk import ---------- */
+function parseCSV(text){text=String(text).replace(/^﻿/,'');
+ const pick=line=>line.includes('\t')?'\t':((line.match(/;/g)||[]).length>(line.match(/,/g)||[]).length?';':',');
+ const lineAt=i=>{const j=text.slice(i).search(/\r|\n/);return j<0?text.slice(i):text.slice(i,i+j)};
+ const rows=[];let row=[],f='',q=false,delim=pick(lineAt(0));
+ for(let i=0;i<text.length;i++){const ch=text[i];if(!q&&!row.length&&f===''&&(i===0||text[i-1]==='\n'||text[i-1]==='\r'))delim=pick(lineAt(i));
+  if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"'&&f==='')q=true;else if(ch===delim){row.push(f);f=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+ if(f!==''||row.length){row.push(f);rows.push(row)}
+ return rows.filter(r=>r.some(c=>String(c).trim()))}
+const colIdx=s=>{let n=0;for(const ch of s.toUpperCase())n=n*26+(ch.charCodeAt(0)-64);return n-1};
+async function readXlsx(buf){const u8=new Uint8Array(buf),dv=new DataView(buf);
+ let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('This is not an Excel (.xlsx) file.');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+ for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  files[new TextDecoder().decode(u8.subarray(p+46,p+46+nl))]={method,csize,off};p+=46+nl+xl+cl}
+ async function get(name){const f=files[name];if(!f)return null;const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);const data=u8.subarray(s,s+f.csize);
+  if(f.method===0)return new TextDecoder().decode(data);
+  if(typeof DecompressionStream==='undefined')throw new Error('This phone\'s browser is too old to read Excel files. Save the sheet as CSV instead.');
+  const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return new TextDecoder().decode(out)}
+ const X=s=>new DOMParser().parseFromString(s,'application/xml');const ss=[];
+ const sst=await get('xl/sharedStrings.xml');if(sst)for(const si of X(sst).getElementsByTagName('si')){let t='';for(const x of si.getElementsByTagName('t'))t+=x.textContent;ss.push(t)}
+ let sheet='xl/worksheets/sheet1.xml';if(!files[sheet])sheet=Object.keys(files).filter(f=>/^xl\/worksheets\/[^/]+\.xml$/.test(f)).sort()[0];
+ if(!sheet)throw new Error('No sheet found in this Excel file.');
+ const rows=[];for(const r of X(await get(sheet)).getElementsByTagName('row')){const row=[];
+  for(const c of r.getElementsByTagName('c')){const ref=(c.getAttribute('r')||'').replace(/\d+/g,'');const col=ref?colIdx(ref):row.length;const t=c.getAttribute('t');const v=c.getElementsByTagName('v')[0];
+   row[col]=t==='s'?(v?ss[+v.textContent]??'':''):t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):(v?v.textContent:'')}
+  rows.push(Array.from(row,x=>x??''))}
+ return rows.filter(r=>r.some(c=>String(c).trim()))}
+const HEAD=[['code',/^(item ?code|code|item ?id|id|no\.?|number)$/],['name',/^(item ?name|item|name|stock ?item|item description)$/],['category',/^(category|type|group)$/],['unit',/^(unit|units|uom|unit of measure(ment)?|measure)$/],
+ ['qty',/^(qty|quantity|quantity now|current quantity|current stock|stock|balance|opening( stock| balance)?|available|in stock)$/],['min',/^(min|minimum|minimum stock|min stock|minimum level|reorder level|alert level)$/],
+ ['location',/^(location|storage|storage location|store|place)$/],['description',/^(description|details|note|notes|remarks)$/]];
+const UNIT_ALIAS={pcs:'Pieces',pc:'Pieces',piece:'Pieces',pieces:'Pieces',nos:'Pieces',no:'Pieces',box:'Boxes',boxes:'Boxes',pkt:'Packets',pkts:'Packets',packet:'Packets',packets:'Packets',pack:'Packets',btl:'Bottles',bottle:'Bottles',bottles:'Bottles',l:'Litres',ltr:'Litres',litre:'Litres',litres:'Litres',liter:'Litres',liters:'Litres',kg:'Kilograms',kgs:'Kilograms',kilogram:'Kilograms',kilograms:'Kilograms',set:'Sets',sets:'Sets',roll:'Rolls',rolls:'Rolls',pair:'Pairs',pairs:'Pairs'};
+function toNum(v){const s=String(v??'').trim().replace(/,/g,'');if(s==='')return 0;const n=Number(s);return Number.isFinite(n)?n:NaN}
+function mapRows(rows){if(!rows.length)return{ok:[],bad:[],header:false};
+ const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[*:]/g,'');
+ let cols=null;const h=rows[0].map(norm);const m={};h.forEach((c,i)=>{for(const[k,re]of HEAD){if(re.test(c)&&m[k]===undefined){m[k]=i;break}}});
+ if(m.name!==undefined)cols=m;const header=!!cols;if(!cols)cols={name:0,unit:1,qty:2,min:3,category:4,location:5};
+ const body=header?rows.slice(1):rows;const ok=[],bad=[];
+ const names=new Set(S.items.map(i=>i.name.trim().toLowerCase())),codes=new Set(S.items.map(i=>i.code.toUpperCase()));
+ body.forEach((r,ix)=>{const line=ix+(header?2:1);const g=k=>cols[k]===undefined?'':String(r[cols[k]]??'').trim();
+  const name=g('name');if(!name)return bad.push({line,name:'(no name)',why:'Item name is empty'});
+  const qty=toNum(g('qty')),min=toNum(g('min'));
+  if(!Number.isInteger(qty)||qty<0)return bad.push({line,name,why:`Quantity “${g('qty')}” is not a whole number`});
+  if(!Number.isInteger(min)||min<0)return bad.push({line,name,why:`Minimum “${g('min')}” is not a whole number`});
+  const key=name.toLowerCase();if(names.has(key))return bad.push({line,name,why:'Already in the app, or listed twice'});
+  let code=g('code').toUpperCase();if(code&&codes.has(code))return bad.push({line,name,why:`Code ${code} is already used`});
+  const u=g('unit');const unit=u?(UNIT_ALIAS[u.toLowerCase().replace(/\.$/,'')]||u.charAt(0).toUpperCase()+u.slice(1)):'Pieces';
+  names.add(key);if(code)codes.add(code);
+  ok.push({name,code,unit,qty,min,category:g('category'),location:g('location'),description:g('description')})});
+ for(const it of ok)if(!it.code){let n=S.items.length+1;let c;do{c='ITM-'+String(n).padStart(4,'0');n++}while(codes.has(c));codes.add(c);it.code=c}
+ return{ok,bad,header}}
+async function importItems(list){const now=new Date().toISOString(),d=today(),ym=d.slice(2,4)+d.slice(5,7);const seq={...S.seq};const items=[],txns=[];
+ for(const r of list){const it={id:uid(),name:r.name,code:r.code,unit:r.unit,min:r.min,category:r.category,location:r.location,description:r.description,qty:r.qty,status:'active',createdAt:now,updatedAt:now};items.push(it);
+  if(r.qty>0){seq[ym]=(seq[ym]||0)+1;txns.push({type:'adj',itemId:it.id,qty:r.qty,date:d,party:'',remarks:'Opening stock (imported)',id:`TX-${ym}-${String(seq[ym]).padStart(4,'0')}`,prev:0,next:r.qty,by:S.settings.userName||'Admin',createdAt:now})}}
+ await DB.write(['items','txns','meta'],t=>{const I=t.objectStore('items'),T=t.objectStore('txns');for(const i of items)I.put(i);for(const x of txns)T.put(x);t.objectStore('meta').put({key:'seq',value:seq})});
+ S.items.push(...items);S.txns.push(...txns);S.seq=seq;
+ if(!S.persisted&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>S.persisted=p).catch(()=>{});return items.length}
+VIEWS.import=()=>{const P=S.ui.imp;
+ if(P){const n=P.ok.length;const html=`<div class="card pad"><div style="font-size:16px;font-weight:600">${n} item${n===1?'':'s'} ready to add</div>
+  <div class="hint" style="font-size:13px">From ${esc(P.source)}${P.header?'':' · no header row found, so columns were read as: Name, Unit, Quantity, Minimum, Category, Location'}. The quantity is saved as each item's opening stock.</div>
+  <div class="btns"><button class="btn" onclick="App.impCancel()">Cancel</button><button class="btn p" onclick="App.impGo()" ${n?'':'disabled'}>Add ${n} item${n===1?'':'s'}</button></div></div>
+  ${P.bad.length?`<div class="sec">SKIPPED (${P.bad.length})</div><section class="card">${P.bad.slice(0,100).map(b=>`<div class="row"><div class="grow"><div class="t1">${esc(b.name)}</div><div class="t2" style="color:#B42318">Row ${b.line}: ${esc(b.why)}</div></div></div>`).join('')}</section>`:''}
+  ${n?`<div class="sec">TO BE ADDED</div><section class="card">${P.ok.slice(0,200).map(r=>`<div class="row"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(r.code)}${r.category?' · '+esc(r.category):''}${r.min?' · min '+fmt(r.min):''}</div></div><span class="qty">${fmt(r.qty)} <small>${esc(r.unit)}</small></span></div>`).join('')}${n>200?`<div class="hint" style="padding:10px 14px">…and ${n-200} more</div>`:''}</section>`:''}`;
+  return{title:'Import items',back:'#/items',tab:'items',html}}
+ const html=`<div class="card pad"><div style="font-size:15px;font-weight:600">Add many items at once</div>
+ <div class="hint" style="font-size:13px;color:#3F3F46">Use a spreadsheet with one item per row. Columns (header row in the first line):<br><b>Item name</b>, Item code, Category, Unit, <b>Quantity now</b>, Minimum stock, Storage location, Description.<br>Only Item name is required. Empty codes are created for you.</div>
+ <button class="btn" onclick="App.impTemplate()">${ic('sheet')}Download empty template</button>
+ <label class="btn p" style="position:relative">${ic('up')}Choose Excel or CSV file<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="App.impFile(this)" style="position:absolute;inset:0;opacity:0;height:auto"></label>
+ <div id="imp_err" class="err" role="alert"></div></div>
+ <div class="sec">OR PASTE YOUR LIST</div>
+ <div class="card pad"><div class="hint">One item per line: <b>Name, Unit, Quantity, Minimum, Category</b>. You can also copy rows straight from Excel or Google Sheets.</div>
+ <textarea id="imp_text" rows="8" placeholder="A4 paper, Packets, 40, 30, Stationery&#10;Ballpoint pens, Boxes, 18, 5, Stationery&#10;Floor cleaner, Litres, 20, 10, Cleaning" style="font-size:15px"></textarea>
+ <button class="btn" onclick="App.impPaste()">Check list</button></div>`;
+ return{title:'Import items',back:'#/items',tab:'items',html}};
+
 /* ---------- reports ---------- */
 function calc(from,to){const by={};for(const t of S.txns)(by[t.itemId]=by[t.itemId]||[]).push(t);const rows=[];
  for(const it of S.items){let o=0,r=0,i=0,a=0;for(const t of by[it.id]||[]){if(t.date<from)o+=delta(t);else if(t.date<to){if(t.type==='in')r+=t.qty;else if(t.type==='out')i+=t.qty;else a+=t.qty}}
@@ -345,7 +422,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="two"><label class="f">Country<input id="s_country" value="${esc(s.country)}"></label><label class="f">Backup reminder (days)<input id="s_rem" type="number" min="1" max="60" inputmode="numeric" value="${s.reminderDays}"></label></div>
  <button class="btn" type="submit">Save details</button></form>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.0</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.1</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Backup & settings',back:'#/home',tab:'none',html}};
 
@@ -409,6 +486,13 @@ const App={
    d={type:u.rtype,itemId:it.id,qty:q,date,party,remarks:rem};if(u.rtype==='in')d.ref=$('#r_ref').value.trim();else d.purpose=$('#r_pur').value.trim()}
   const btn=$('#r_save');btn.disabled=true;
   try{const r=await recordTxn(d);toast(`Saved ${r.id} · ${it.name}: ${fmt(r.next)} ${it.unit}`);render()}catch(e){err(e.message);btn.disabled=false}},
+ impTemplate(){deliver('stock-items-template.csv',new Blob(['﻿Item name,Item code,Category,Unit,Quantity now,Minimum stock,Storage location,Description\r\n'],{type:'text/csv'}),false)},
+ async impFile(input){const f=input.files[0];input.value='';if(!f)return;const err=m=>{$('#imp_err').textContent=m};
+  try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):/\.xls$/i.test(f.name)?(()=>{throw new Error('Old .xls files are not supported. In Excel, use Save As → .xlsx or CSV.')})():parseCSV(await f.text());
+   if(!rows.length)return err('The file is empty.');S.ui.imp={...mapRows(rows),source:f.name};render()}catch(e){err(e.message||'Could not read the file.')}},
+ impPaste(){const t=$('#imp_text').value;if(!t.trim())return toast('Paste your list first');S.ui.imp={...mapRows(parseCSV(t)),source:'your pasted list'};render()},
+ impCancel(){S.ui.imp=null;render()},
+ async impGo(){const P=S.ui.imp;if(!P||!P.ok.length)return;try{const n=await importItems(P.ok);S.ui.imp=null;S.ui.iflt='all';toast(`${n} items added`);go('#/items')}catch(e){alert('Could not import: '+e.message)}},
  htype(k){S.ui.htype=k;render()},hmonth(v){S.ui.hmonth=v;render()},hitem(v){S.ui.hitem=v;render()},
  rmode(k){S.ui.rmode=k;render()},rmonth(v){if(v)S.ui.rmonth=v;render()},ryear(v){S.ui.ryear=v;render()},
  csv(){const d=reportData(),s=S.settings,p=d.p;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};

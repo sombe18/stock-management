@@ -1,6 +1,6 @@
 // Offline support: keeps the app files on the phone so it opens without internet.
 // Your stock data is NOT here — it is stored in the phone's app storage (IndexedDB).
-const CACHE = 'station-stock-v1';
+const CACHE = 'station-stock-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
