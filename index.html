@@ -50,6 +50,8 @@ nav.tabs .ic{width:22px;height:22px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:#3F3F46}
 label.f span.o{font-weight:400;color:#71717A}
 input,select,textarea{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px system-ui,-apple-system,sans-serif;color:var(--txt);background:#fff;width:100%;min-width:0}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:left;line-height:44px}
+input::-webkit-date-and-time-value{text-align:left}
 textarea{height:auto;padding:10px 12px;min-height:76px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid #8AB9E1;outline-offset:0;border-color:#8AB9E1}
 input.bad{border-color:#D92D20}
@@ -451,7 +453,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.8</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.9</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
