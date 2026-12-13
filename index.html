@@ -18,9 +18,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 a{color:var(--navy)}
 #app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:env(safe-area-inset-top) 8px 0 16px;min-height:56px}
-header.top h1{font-size:18px;margin:0;flex:1;font-weight:600}
+.ph{display:flex;align-items:center;gap:4px;min-height:44px;margin-bottom:2px}.ph h1{font-size:26px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em}
 .iconbtn{width:44px;height:44px;border:0;background:transparent;color:#3F3F46;display:flex;align-items:center;justify-content:center;border-radius:10px;text-decoration:none;cursor:pointer}
-main{flex:1;padding:14px 16px 110px;display:flex;flex-direction:column;gap:12px}
+main{flex:1;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;display:flex;flex-direction:column;gap:12px}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-start;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav.tabs a{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--mut);font-size:11px;font-weight:500}
 nav.tabs a.on{color:var(--navy);font-weight:700}
@@ -108,7 +108,6 @@ table.rep tfoot td{font-weight:700;background:#FAFAFA;border-bottom:0}
 </head>
 <body>
 <div id="app">
-<header class="top"><span id="back"></span><h1 id="title">Station Stock</h1><span id="hact"></span></header>
 <main id="view"><div class="empty">Loading…</div></main>
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 </div>
@@ -195,10 +194,9 @@ const go=h=>{location.hash=h};
 window.addEventListener('hashchange',render);
 const TABS=[['home','Home','home'],['items','Items','items'],['record','Record','plus'],['history','History','hist'],['backup','Settings','gearF']];
 function render(){const r=parse();const V=VIEWS[r.name]||VIEWS.home;const out=V(r);
- $('#title').textContent=out.title;
- $('#back').innerHTML=out.back?`<a class="iconbtn" href="${out.back}" aria-label="Back" style="margin-left:-10px">${ic('back','width:22px;height:22px')}</a>`:'';
- $('#hact').innerHTML=out.action||'';
- $('#view').innerHTML=out.html;
+ document.title=out.title==='Home'?'Station Stock':out.title+' · Station Stock';
+ const head=out.noHead?'':`<div class="ph">${out.back?`<a class="iconbtn" href="${out.back}" aria-label="Back" style="margin-left:-12px">${ic('back','width:24px;height:24px')}</a>`:''}<h1>${esc(out.title)}</h1>${out.action||''}</div>`;
+ $('#view').innerHTML=head+out.html;
  const tab=out.tab||r.name;const noTabs=tab==='none';$('#tabs').style.display=noTabs?'none':'';$('#view').style.paddingBottom=noTabs?'calc(24px + env(safe-area-inset-bottom))':'';
  $('#tabs').innerHTML=TABS.map(([k,l,i])=>k==='record'?`<a href="#/record" class="fab" aria-label="Record stock"><span>${ic('plus')}</span>${l}</a>`:`<a href="#/${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${i==='gearF'?GEAR(22):ic(i)}${l}</a>`).join('');
  window.scrollTo(0,0);if(out.after)out.after()}
@@ -219,7 +217,7 @@ VIEWS.home=()=>{const a=active();const low=a.filter(i=>st(i)==='low'),out=a.filt
   else if(days>=s.reminderDays)bk=`<a class="note" href="#/backup">${ic('down')}<span class="grow">Last backup ${days} days ago. Back up now so the records are safe if this phone is lost.</span>${ic('chev')}</a>`}
  const restock=[...out,...low].slice(0,6);
  let html=`<div style="display:flex;align-items:center;gap:12px"><img src="logo.png" alt="Maldives Police Service logo" style="width:38px;height:48px;object-fit:contain"><div><div style="font-size:15px;font-weight:600;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.atoll)} · ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}</div></div></div>`;
- if(!S.items.length){html+=`<div class="card pad"><div style="font-size:16px;font-weight:600">Welcome</div><div class="hint" style="font-size:14px">Start by adding your stock items with the quantity you have now. After that, record stock in and stock out as things happen.</div>${s.userName?'':`<label class="f">Your name <span class="o">(shown as “Recorded by”)</span><input id="wname" placeholder="e.g. Yaish" autocomplete="name"></label><button class="btn" onclick="App.saveName()">Save name</button>`}<a class="btn p" href="#/itemform">${ic('plus')}Add first item</a><a class="btn" href="#/import">${ic('sheet')}Import a list (Excel)</a></div>`;return{title:'Home',html,action:hGear()}}
+ if(!S.items.length){html+=`<div class="card pad"><div style="font-size:16px;font-weight:600">Welcome</div><div class="hint" style="font-size:14px">Start by adding your stock items with the quantity you have now. After that, record stock in and stock out as things happen.</div>${s.userName?'':`<label class="f">Your name <span class="o">(shown as “Recorded by”)</span><input id="wname" placeholder="e.g. Yaish" autocomplete="name"></label><button class="btn" onclick="App.saveName()">Save name</button>`}<a class="btn p" href="#/itemform">${ic('plus')}Add first item</a><a class="btn" href="#/import">${ic('sheet')}Import a list (Excel)</a></div>`;return{title:'Home',html,noHead:true}}
  const rl=x=>x.reduce((n,t)=>n+t.qty,0);
  // last 6 months activity
  const now=new Date();const months=[];for(let k=5;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth()-k,1);months.push({key:d.getFullYear()+'-'+pad(d.getMonth()+1),label:MONTHS[d.getMonth()].slice(0,3),r:0,i:0})}
@@ -243,7 +241,7 @@ VIEWS.home=()=>{const a=active();const low=a.filter(i=>st(i)==='low'),out=a.filt
  <div class="t2" style="padding:0 14px 12px">This month: ${fmt(rec)} received · ${fmt(iss)} issued</div></section>
  <section class="card"><div class="hd"><h2>By category</h2></div><div style="padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px">${cats.length?cats.map(([c,v])=>`<a href="#/items" onclick="S.ui.q=${esc(JSON.stringify(c==='Uncategorised'?'':c))};S.ui.iflt='all'" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(c)}</span><span class="t2">${v.n} item${v.n===1?'':'s'}${v.need?` · <b style="color:#B54708">${v.need} low/out</b>`:''}</span></div><div style="height:6px;background:#F0F0F2;border-radius:3px"><div style="height:6px;width:${Math.round(v.n/cmax*100)}%;background:var(--navy);border-radius:3px"></div></div></a>`).join(''):'<div class="t2">No categories yet.</div>'}</div></section>
  <section class="card"><div class="hd"><h2>Recent activity</h2><a href="#/history" onclick="S.ui.htype='all';S.ui.hmonth='';S.ui.hitem=''" style="font-size:13px;font-weight:600">See all</a></div>${recent.length?recent.map(t=>txnRow(t)).join(''):'<div class="empty" style="padding:16px">No stock movements yet.</div>'}</section>`;
- return{title:'Home',html,action:hGear()}};
+ return{title:'Home',html,noHead:true}};
 const GEAR=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="width:${n}px;height:${n}px;flex:none"><path fill-rule="evenodd" d="M10.02 4.04 L10.42 1.52 L13.58 1.52 L13.98 4.04 L16.23 4.97 L18.30 3.47 L20.53 5.70 L19.03 7.77 L19.96 10.02 L22.48 10.42 L22.48 13.58 L19.96 13.98 L19.03 16.23 L20.53 18.30 L18.30 20.53 L16.23 19.03 L13.98 19.96 L13.58 22.48 L10.42 22.48 L10.02 19.96 L7.77 19.03 L5.70 20.53 L3.47 18.30 L4.97 16.23 L4.04 13.98 L1.52 13.58 L1.52 10.42 L4.04 10.02 L4.97 7.77 L3.47 5.70 L5.70 3.47 L7.77 4.97ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
 const hGear=()=>`<a class="iconbtn" href="#/backup" aria-label="Settings and backup">${GEAR(24)}</a>`;
 
@@ -453,7 +451,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.7</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.8</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
