@@ -122,6 +122,7 @@ const sgn=n=>n>0?'+'+fmt(n):n<0?'−'+fmt(-n):'0';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CATS=['Stationery','Printer consumables','Cleaning supplies','Uniform items','First aid supplies','Batteries & electrical','Kitchen & pantry','Office equipment','Tools & maintenance'];
 const UNITS=['Pieces','Boxes','Packets','Bottles','Litres','Kilograms','Sets','Rolls','Pairs'];
 const niceDate=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return +dd+' '+MONTHS[+m-1].slice(0,3)+' '+y};
 const niceDT=iso=>{const d=new Date(iso);return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -268,14 +269,15 @@ VIEWS.item=r=>{const i=item(r.id);if(!i)return{title:'Item',back:'#/items',tab:'
  ${tx.length?'':`<button class="btn danger" onclick="App.delItem('${i.id}')">Delete item</button>`}`;
  return{title:'Item',back:'#/items',tab:'items',html}};
 
-VIEWS.itemform=r=>{const i=r.id?item(r.id):null;const cats=[...new Set(S.items.map(x=>x.category).filter(Boolean))].sort();
+VIEWS.itemform=r=>{const i=r.id?item(r.id):null;const curCat=i?i.category||'':(S.ui.lastCat||'');const allCats=[...new Set([...CATS,...S.items.map(x=>x.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
  const units=[...new Set([...UNITS,...S.items.map(x=>x.unit)])];
  const v=(k,d='')=>esc(i?i[k]??d:d);
  const html=`<form class="card pad" onsubmit="event.preventDefault();App.saveItem('${i?i.id:''}')" novalidate>
  <label class="f">Item name<input id="f_name" value="${v('name')}" required placeholder="e.g. A4 paper"></label>
  <div class="two"><label class="f">Item code<input id="f_code" value="${v('code')}" placeholder="e.g. STN-0001" autocapitalize="characters"></label><label class="f">Unit<input id="f_unit" list="units" value="${v('unit','Pieces')}"></label></div>
  <datalist id="units">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
- <label class="f">Category<input id="f_cat" list="cats" value="${v('category')}" placeholder="e.g. Stationery"></label><datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ <label class="f">Category<select id="f_catsel" onchange="App.catSel(this.value)"><option value="">No category</option>${allCats.map(c=>`<option value="${esc(c)}" ${curCat===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select></label>
+ <input id="f_cat" type="hidden" value="${esc(curCat)}"><label class="f" id="f_catnew" style="display:none">New category name<input id="f_catname" placeholder="e.g. Office equipment" oninput="$('#f_cat').value=this.value.trim()"></label>
  <div class="two">${i?'':`<label class="f">Quantity now<input id="f_open" type="number" inputmode="numeric" min="0" step="1" value="0"></label>`}<label class="f">Minimum stock<input id="f_min" type="number" inputmode="numeric" min="0" step="1" value="${v('min',0)}"></label></div>
  <label class="f">Storage location <span class="o">(optional)</span><input id="f_loc" value="${v('location')}" placeholder="e.g. Store room A"></label>
  <label class="f">Description <span class="o">(optional)</span><input id="f_desc" value="${v('description')}"></label>
@@ -451,7 +453,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.6</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.7</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
@@ -489,7 +491,7 @@ const App={
   try{if(id){const it=item(id);const upd={...it,name,code,unit,min,category:g('cat'),location:g('loc'),description:g('desc'),updatedAt:now};
     await DB.write(['items'],t=>t.objectStore('items').put(upd));Object.assign(it,upd);toast('Item updated');go('#/item/'+id)}
    else{const it={id:uid(),name,code,unit,min,category:g('cat'),location:g('loc'),description:g('desc'),qty:0,status:'active',createdAt:now,updatedAt:now};
-    await DB.write(['items'],t=>t.objectStore('items').put(it));S.items.push(it);
+    await DB.write(['items'],t=>t.objectStore('items').put(it));S.items.push(it);S.ui.lastCat=it.category;
     if(open>0)await recordTxn({type:'adj',itemId:it.id,qty:open,date:today(),party:'',remarks:'Opening stock'});
     if(!S.persisted&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>S.persisted=p).catch(()=>{});
     toast('Item added');go('#/item/'+it.id)}}catch(e){err('Could not save: '+e.message)}},
@@ -515,6 +517,7 @@ const App={
    d={type:u.rtype,itemId:it.id,qty:q,date,party,remarks:rem};if(u.rtype==='in')d.ref=$('#r_ref').value.trim();else d.purpose=$('#r_pur').value.trim()}
   const btn=$('#r_save');btn.disabled=true;
   try{const r=await recordTxn(d);toast(`Saved ${r.id} · ${it.name}: ${fmt(r.next)} ${it.unit}`);render()}catch(e){err(e.message);btn.disabled=false}},
+ catSel(v){const box=$('#f_catnew');if(v==='__new'){box.style.display='';$('#f_cat').value='';$('#f_catname').value='';$('#f_catname').focus()}else{box.style.display='none';$('#f_cat').value=v}},
  impTemplate(){deliver('stock-items-template.csv',new Blob(['﻿Item name,Item code,Category,Unit,Quantity now,Minimum stock,Storage location,Description\r\n'],{type:'text/csv'}),false)},
  async impFile(input){const f=input.files[0];input.value='';if(!f)return;const err=m=>{$('#imp_err').textContent=m};
   try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):/\.xls$/i.test(f.name)?(()=>{throw new Error('Old .xls files are not supported. In Excel, use Save As → .xlsx or CSV.')})():parseCSV(await f.text());
