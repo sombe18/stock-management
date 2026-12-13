@@ -526,7 +526,10 @@ const App={
 
 /* ---------- start ---------- */
 (async()=>{try{await load();render()}catch(e){$('#view').innerHTML=`<div class="empty">The app could not open its storage on this phone.<br>${esc(e.message)}<br><br>Make sure you are not in private/incognito mode.</div>`}
- if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+ if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const hadCtrl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!document.getElementById('upd')){const d=document.createElement('button');d.id='upd';d.className='toast';d.style.cssText+=';border:0;cursor:pointer;font:600 14px system-ui,sans-serif;bottom:calc(150px + env(safe-area-inset-bottom))';d.textContent='New version available. Tap to update';d.onclick=()=>location.reload();document.body.appendChild(d)}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const chk=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,30*60*1000)}).catch(()=>{})}})();
 </script>
 </body>
 </html>
