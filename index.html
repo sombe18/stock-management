@@ -131,7 +131,7 @@ items:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
 hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 rep:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6M9 8h3"/>',
-gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 back:'<path d="M15 6l-6 6 6 6"/>',chev:'<path d="M9 6l6 6-6 6"/>',
 inA:'<path d="M12 5v14M6 13l6 6 6-6"/>',outA:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 adj:'<path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/>',
@@ -241,7 +241,7 @@ VIEWS.home=()=>{const a=active();const low=a.filter(i=>st(i)==='low'),out=a.filt
  <section class="card"><div class="hd"><h2>By category</h2></div><div style="padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px">${cats.length?cats.map(([c,v])=>`<a href="#/items" onclick="S.ui.q=${esc(JSON.stringify(c==='Uncategorised'?'':c))};S.ui.iflt='all'" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(c)}</span><span class="t2">${v.n} item${v.n===1?'':'s'}${v.need?` · <b style="color:#B54708">${v.need} low/out</b>`:''}</span></div><div style="height:6px;background:#F0F0F2;border-radius:3px"><div style="height:6px;width:${Math.round(v.n/cmax*100)}%;background:var(--navy);border-radius:3px"></div></div></a>`).join(''):'<div class="t2">No categories yet.</div>'}</div></section>
  <section class="card"><div class="hd"><h2>Recent activity</h2><a href="#/history" onclick="S.ui.htype='all';S.ui.hmonth='';S.ui.hitem=''" style="font-size:13px;font-weight:600">See all</a></div>${recent.length?recent.map(t=>txnRow(t)).join(''):'<div class="empty" style="padding:16px">No stock movements yet.</div>'}</section>`;
  return{title:'Home',html,action:hGear()}};
-const hGear=()=>`<a class="iconbtn" href="#/backup" aria-label="Backup and settings">${ic('gear','width:22px;height:22px')}</a>`;
+const hGear=()=>`<a class="iconbtn" href="#/backup" aria-label="Settings and backup">${ic('gear','width:22px;height:22px')}</a>`;
 
 VIEWS.items=r=>{if(r.q.f){S.ui.iflt=r.q.f==='low'?'need':r.q.f}
  const f=S.ui.iflt,q=S.ui.q.trim().toLowerCase();const a=active();
