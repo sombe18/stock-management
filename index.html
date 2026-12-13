@@ -427,9 +427,10 @@ VIEWS.reports=()=>{const u=S.ui;if(u.rkind&&u.rkind!=='summary')return moveRepor
  ${d.monthly?`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Monthly comparison</div><div class="tw"><table class="rep"><thead><tr><th>Month</th><th>Received</th><th>Issued</th><th>Adj.</th></tr></thead><tbody>${d.monthly.map(m=>`<tr><td>${m.n}</td><td>${fmt(m.r)}</td><td>${fmt(m.i)}</td><td>${sgn(m.a)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${d.low.length||d.out.length?`<div style="font-size:12px;line-height:1.6">${d.out.length?`<div><b>Out of stock:</b> ${d.out.map(x=>esc(x.it.name)).join(', ')}</div>`:''}${d.low.length?`<div><b>Low stock:</b> ${d.low.map(x=>esc(x.it.name)+' ('+fmt(x.c)+')').join(', ')}</div>`:''}</div>`:''}
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Remarks</div><textarea class="noprint" id="rep_rem" aria-label="Remarks" placeholder="Optional remarks for this report" oninput="S.ui.remarks=this.value;$('#remarksPrint').textContent=this.value">${esc(u.remarks)}</textarea><div id="remarksPrint">${esc(u.remarks)||'—'}</div></div>
- ${s.reviewer?'':`<a class="hint noprint" href="#/backup" onclick="setTimeout(()=>{const d=$('#stdet');if(d){d.open=true;d.scrollIntoView()}},50)">Add the Station In-Charge name in Settings › Station details</a>`}
- <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge<span id="revPrint">${s.reviewer?' · '+esc(s.reviewer):''}</span></div></div>
+ 
+ <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div>${revSign()}</div>
  </article>
+ ${revControl()}
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csv()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
  return{title:'Reports',html}};
@@ -456,12 +457,20 @@ function moveReport(){const u=S.ui,s=S.settings;const d=moveData();const{p,T,lis
  </tbody></table></div></div>
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Total per item</div><div class="tw"><table class="rep"><thead><tr><th>Item</th><th>Times</th><th>${out?'Total issued':'Total received'}</th></tr></thead><tbody>${totals.map(x=>`<tr><td>${esc(x.it.name)}</td><td>${fmt(x.n)}</td><td><b>${fmt(x.q)}</b> <span class="t2" style="font-size:10px">${esc(x.it.unit)}</span></td></tr>`).join('')}</tbody></table></div></div>`
  :`<div class="empty" style="padding:12px">Nothing was ${out?'issued':'received'} in this period${sel?' for this item':''}.</div>`}
- <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge<span id="revPrint">${s.reviewer?' · '+esc(s.reviewer):''}</span></div></div>
+ <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div>${revSign()}</div>
  </article>
+ ${revControl()}
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csvMove()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
  return{title:'Reports',html}}
 
+function rev(){const a=S.ui.rev||{};const s=S.settings;if(a.other)return{role:a.role||'Reviewer',name:a.name||''};return{role:'Station In-Charge',name:s.reviewer||''}}
+function revSign(){const r=rev();return`<div>Reviewed by · ${esc(r.role)}${r.name?' · '+esc(r.name):''}</div>`}
+function revControl(){const a=S.ui.rev||{},s=S.settings;
+ return`<div class="card pad noprint" style="gap:10px"><div style="font-size:14px;font-weight:600">Reviewed by</div>
+ <div class="seg" role="group" aria-label="Reviewed by"><button class="${a.other?'':'on'}" onclick="App.revOther(false)">Station In-Charge</button><button class="${a.other?'on':''}" onclick="App.revOther(true)">Someone else</button></div>
+ ${a.other?`<div class="two"><label class="f">Name<input value="${esc(a.name||'')}" placeholder="e.g. Sergeant Ali" oninput="App.revSet('name',this.value)"></label><label class="f">Role<input value="${esc(a.role||'Acting Station In-Charge')}" placeholder="e.g. Acting In-Charge" oninput="App.revSet('role',this.value)"></label></div>`
+  :s.reviewer?`<div class="hint">${esc(s.reviewer)} · change in Settings › Station details</div>`:`<a class="hint" href="#/backup" onclick="setTimeout(()=>{const d=$('#stdet');if(d){d.open=true;d.scrollIntoView()}},50)">Add the Station In-Charge name in Settings › Station details</a>`}</div>`}
 /* ---------- backup & settings ---------- */
 VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.now()-new Date(s.lastBackup))/864e5):null;
  const html=`<section class="card pad"><div style="display:flex;gap:12px;align-items:center"><span class="dot ${days===null||days>=s.reminderDays?'out':'in'}" style="border-radius:10px">${ic('down')}</span><div><div style="font-size:15px;font-weight:600">${days===null?'No backup yet':days===0?'Backed up today':`Last backup ${days} day${days===1?'':'s'} ago`}</div><div class="t2">${s.lastBackup?niceDT(s.lastBackup)+' · ':''}${fmt(S.items.length)} items · ${fmt(S.txns.length)} transactions</div></div></div>
@@ -484,7 +493,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.2</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.3</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
@@ -556,18 +565,19 @@ const App={
  impPaste(){const t=$('#imp_text').value;if(!t.trim())return toast('Paste your list first');S.ui.imp={...mapRows(parseCSV(t)),source:'your pasted list'};render()},
  impCancel(){S.ui.imp=null;render()},
  async impGo(){const P=S.ui.imp;if(!P||!P.ok.length)return;try{const n=await importItems(P.ok);S.ui.imp=null;S.ui.iflt='all';toast(`${n} items added`);go('#/items')}catch(e){alert('Could not import: '+e.message)}},
- rev(v){$('#revPrint').textContent=v.trim()?' · '+v.trim():'';clearTimeout(App._rt);App._rt=setTimeout(()=>saveSettings({reviewer:v.trim()}).catch(()=>{}),400)},
  rkind(k){S.ui.rkind=k;render()},ritemR(v){S.ui.ritemR=v;render()},
  csvMove(){const d=moveData(),s=S.settings,p=d.p,out=d.T==='out';const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const sel=S.ui.ritemR?item(S.ui.ritemR):null;
-  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[(out?'Stock Issued Report':'Stock Received Report'),p.label],...(sel?[['Item',sel.name]]:[]),['Prepared by',s.userName],['Reviewed by (Station In-Charge)',s.reviewer||''],['Date generated',niceDT(new Date().toISOString())],[],
+  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[(out?'Stock Issued Report':'Stock Received Report'),p.label],...(sel?[['Item',sel.name]]:[]),['Prepared by',s.userName],['Reviewed by',rev().role+(rev().name?' · '+rev().name:'')],['Date generated',niceDT(new Date().toISOString())],[],
    ['Date','Transaction','Item code','Item','Quantity','Unit',out?'Issued to':'Received from',out?'Purpose':'Reference','Remarks']];
   for(const t of d.list){const it=item(t.itemId)||{};L.push([t.date,t.id,it.code,it.name,t.qty,it.unit,t.party,out?t.purpose:t.ref,t.remarks])}
   L.push([],['Total per item'],['Item','Times','Total','Unit']);for(const x of d.totals)L.push([x.it.name,x.n,x.q,x.it.unit]);
   deliver(`stock-${out?'issued':'received'}-${p.key}${sel?'-'+sel.code:''}.csv`,new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),false)},
+ revOther(v){const a=S.ui.rev||{};S.ui.rev={...a,other:v,role:a.role||'Acting Station In-Charge'};render()},
+ revSet(k,v){S.ui.rev={...(S.ui.rev||{}),[k]:v.trim()};const el=document.querySelector('.sign div:last-child');if(el){const r=rev();el.textContent='Reviewed by · '+r.role+(r.name?' · '+r.name:'')}},
  htype(k){S.ui.htype=k;render()},hmonth(v){S.ui.hmonth=v;render()},hitem(v){S.ui.hitem=v;render()},
  rmode(k){S.ui.rmode=k;render()},rmonth(v){if(v)S.ui.rmonth=v;render()},ryear(v){S.ui.ryear=v;render()},
  csv(){const d=reportData(),s=S.settings,p=d.p;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[p.kind+' Stock Report',p.label],['Prepared by',s.userName],['Reviewed by (Station In-Charge)',s.reviewer||''],['Date generated',niceDT(new Date().toISOString())],[],
+  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[p.kind+' Stock Report',p.label],['Prepared by',s.userName],['Reviewed by',rev().role+(rev().name?' · '+rev().name:'')],['Date generated',niceDT(new Date().toISOString())],[],
    ['Item code','Item','Unit','Opening','Received','Issued','Adjustments','Closing','Minimum']];
   for(const x of d.rows)L.push([x.it.code,x.it.name,x.it.unit,x.o,x.r,x.i,x.a,x.c,x.it.min]);
   L.push(['','Total','',sum(d.rows,'o'),sum(d.rows,'r'),sum(d.rows,'i'),sum(d.rows,'a'),sum(d.rows,'c'),'']);
