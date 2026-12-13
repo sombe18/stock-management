@@ -421,7 +421,7 @@ VIEWS.reports=()=>{const u=S.ui;const d=reportData();const s=S.settings;const{p,
  ${d.monthly?`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Monthly comparison</div><div class="tw"><table class="rep"><thead><tr><th>Month</th><th>Received</th><th>Issued</th><th>Adj.</th></tr></thead><tbody>${d.monthly.map(m=>`<tr><td>${m.n}</td><td>${fmt(m.r)}</td><td>${fmt(m.i)}</td><td>${sgn(m.a)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${d.low.length||d.out.length?`<div style="font-size:12px;line-height:1.6">${d.out.length?`<div><b>Out of stock:</b> ${d.out.map(x=>esc(x.it.name)).join(', ')}</div>`:''}${d.low.length?`<div><b>Low stock:</b> ${d.low.map(x=>esc(x.it.name)+' ('+fmt(x.c)+')').join(', ')}</div>`:''}</div>`:''}
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Remarks</div><textarea class="noprint" id="rep_rem" aria-label="Remarks" placeholder="Optional remarks for this report" oninput="S.ui.remarks=this.value;$('#remarksPrint').textContent=this.value">${esc(u.remarks)}</textarea><div id="remarksPrint">${esc(u.remarks)||'—'}</div></div>
- <label class="f noprint">Reviewed by <span class="o">(Station In-Charge name)</span><input id="rep_rev" value="${esc(s.reviewer||'')}" placeholder="Type the Station In-Charge's name" autocomplete="off" oninput="App.rev(this.value)"></label>
+ ${s.reviewer?'':`<a class="hint noprint" href="#/backup" onclick="setTimeout(()=>{const d=$('#stdet');if(d){d.open=true;d.scrollIntoView()}},50)">Add the Station In-Charge name in Settings › Station details</a>`}
  <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge<span id="revPrint">${s.reviewer?' · '+esc(s.reviewer):''}</span></div></div>
  </article>
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csv()">${ic('sheet')}Excel file</button></div>
@@ -437,15 +437,16 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="btns"><button class="btn p" onclick="App.backup(false)">${ic('down')}Save backup</button>${navigator.canShare?`<button class="btn" onclick="App.backup(true)">${ic('share')}Share</button>`:''}</div></section>
  <section class="card pad"><div style="font-size:15px;font-weight:600">Restore from backup</div><div class="hint">Replaces all data on this phone with the data in the backup file.</div>
  <label class="btn" style="position:relative">Choose backup file<input type="file" accept=".json,application/json" onchange="App.restore(this)" style="position:absolute;inset:0;opacity:0;height:auto"></label></section>
- <details class="card" id="stdet" style="overflow:hidden"><summary style="list-style:none;display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer"><div class="grow"><div class="t1">Station details</div><div class="t2">${esc(s.userName||'Your name not set')} · ${esc(s.station)}</div></div><span class="chev">${ic('chev')}</span></summary>
+ <details class="card" id="stdet" style="overflow:hidden"><summary style="list-style:none;display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer"><div class="grow"><div class="t1">Station details</div><div class="t2">${esc(s.userName||'Your name not set')} · ${esc(s.station)}${s.reviewer?' · In-Charge: '+esc(s.reviewer):''}</div></div><span class="chev">${ic('chev')}</span></summary>
  <form class="pad" style="border-top:1px solid var(--line2)" onsubmit="event.preventDefault();App.saveStation()">
  <label class="f">Your name <span class="o">(shown as “Recorded by” and “Prepared by”)</span><input id="s_user" value="${esc(s.userName)}"></label>
+ <label class="f">Station In-Charge <span class="o">(shown as “Reviewed by” on reports)</span><input id="s_rev" value="${esc(s.reviewer||'')}" placeholder="e.g. Inspector Ahmed"></label>
  <label class="f">Police station<input id="s_station" value="${esc(s.station)}"></label>
  <div class="two"><label class="f">Island<input id="s_island" value="${esc(s.island)}"></label><label class="f">Atoll<input id="s_atoll" value="${esc(s.atoll)}"></label></div>
  <div class="two"><label class="f">Country<input id="s_country" value="${esc(s.country)}"></label><label class="f">Backup reminder (days)<input id="s_rem" type="number" min="1" max="60" inputmode="numeric" value="${s.reminderDays}"></label></div>
  <button class="btn" type="submit">Save details</button></form></details>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.2</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.3</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Backup & settings',back:'#/home',tab:'none',html}};
 
@@ -543,7 +544,7 @@ const App={
     for(const i of obj.items)I.put(i);for(const x of obj.txns)X.put(x);M.put({key:'settings',value:{...DEF,...obj.settings}});M.put({key:'seq',value:obj.seq||{}})});
    await load();toast('Backup restored');go('#/home');render()}catch(e){alert('Could not restore: '+(e.message||'the file could not be read.'))}},
  async saveStation(){const g=k=>$('#s_'+k).value.trim();const rd=parseInt(g('rem'),10);
-  await saveSettings({userName:g('user'),station:g('station')||DEF.station,island:g('island'),atoll:g('atoll'),country:g('country')||'Maldives',reminderDays:rd>0?rd:7});toast('Details saved');render()}
+  await saveSettings({userName:g('user'),reviewer:g('rev'),station:g('station')||DEF.station,island:g('island'),atoll:g('atoll'),country:g('country')||'Maldives',reminderDays:rd>0?rd:7});toast('Details saved');render()}
 };
 
 /* ---------- start ---------- */
