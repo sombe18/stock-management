@@ -192,14 +192,14 @@ async function recordTxn(d){ // d:{type,itemId,qty,date,party,purpose,ref,remark
 function parse(){const h=location.hash.replace(/^#\/?/,'');const[path,qs]=h.split('?');const parts=path.split('/');const q=Object.fromEntries(new URLSearchParams(qs||''));return{name:parts[0]||'home',id:parts[1]||'',q}}
 const go=h=>{location.hash=h};
 window.addEventListener('hashchange',render);
-const TABS=[['home','Home','home'],['items','Items','items'],['record','Record','plus'],['history','History','hist'],['reports','Reports','rep']];
+const TABS=[['home','Home','home'],['items','Items','items'],['record','Record','plus'],['history','History','hist'],['backup','Settings','gearF']];
 function render(){const r=parse();const V=VIEWS[r.name]||VIEWS.home;const out=V(r);
  $('#title').textContent=out.title;
  $('#back').innerHTML=out.back?`<a class="iconbtn" href="${out.back}" aria-label="Back" style="margin-left:-10px">${ic('back','width:22px;height:22px')}</a>`:'';
  $('#hact').innerHTML=out.action||'';
  $('#view').innerHTML=out.html;
  const tab=out.tab||r.name;const noTabs=tab==='none';$('#tabs').style.display=noTabs?'none':'';$('#view').style.paddingBottom=noTabs?'calc(24px + env(safe-area-inset-bottom))':'';
- $('#tabs').innerHTML=TABS.map(([k,l,i])=>k==='record'?`<a href="#/record" class="fab" aria-label="Record stock"><span>${ic('plus')}</span>${l}</a>`:`<a href="#/${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('');
+ $('#tabs').innerHTML=TABS.map(([k,l,i])=>k==='record'?`<a href="#/record" class="fab" aria-label="Record stock"><span>${ic('plus')}</span>${l}</a>`:`<a href="#/${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${i==='gearF'?GEAR(22):ic(i)}${l}</a>`).join('');
  window.scrollTo(0,0);if(out.after)out.after()}
 
 /* ---------- views ---------- */
@@ -243,7 +243,8 @@ VIEWS.home=()=>{const a=active();const low=a.filter(i=>st(i)==='low'),out=a.filt
  <section class="card"><div class="hd"><h2>By category</h2></div><div style="padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px">${cats.length?cats.map(([c,v])=>`<a href="#/items" onclick="S.ui.q=${esc(JSON.stringify(c==='Uncategorised'?'':c))};S.ui.iflt='all'" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(c)}</span><span class="t2">${v.n} item${v.n===1?'':'s'}${v.need?` · <b style="color:#B54708">${v.need} low/out</b>`:''}</span></div><div style="height:6px;background:#F0F0F2;border-radius:3px"><div style="height:6px;width:${Math.round(v.n/cmax*100)}%;background:var(--navy);border-radius:3px"></div></div></a>`).join(''):'<div class="t2">No categories yet.</div>'}</div></section>
  <section class="card"><div class="hd"><h2>Recent activity</h2><a href="#/history" onclick="S.ui.htype='all';S.ui.hmonth='';S.ui.hitem=''" style="font-size:13px;font-weight:600">See all</a></div>${recent.length?recent.map(t=>txnRow(t)).join(''):'<div class="empty" style="padding:16px">No stock movements yet.</div>'}</section>`;
  return{title:'Home',html,action:hGear()}};
-const hGear=()=>`<a class="iconbtn" href="#/backup" aria-label="Settings and backup"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><path fill-rule="evenodd" d="M10.02 4.04 L10.42 1.52 L13.58 1.52 L13.98 4.04 L16.23 4.97 L18.30 3.47 L20.53 5.70 L19.03 7.77 L19.96 10.02 L22.48 10.42 L22.48 13.58 L19.96 13.98 L19.03 16.23 L20.53 18.30 L18.30 20.53 L16.23 19.03 L13.98 19.96 L13.58 22.48 L10.42 22.48 L10.02 19.96 L7.77 19.03 L5.70 20.53 L3.47 18.30 L4.97 16.23 L4.04 13.98 L1.52 13.58 L1.52 10.42 L4.04 10.02 L4.97 7.77 L3.47 5.70 L5.70 3.47 L7.77 4.97ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg></a>`;
+const GEAR=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="width:${n}px;height:${n}px;flex:none"><path fill-rule="evenodd" d="M10.02 4.04 L10.42 1.52 L13.58 1.52 L13.98 4.04 L16.23 4.97 L18.30 3.47 L20.53 5.70 L19.03 7.77 L19.96 10.02 L22.48 10.42 L22.48 13.58 L19.96 13.98 L19.03 16.23 L20.53 18.30 L18.30 20.53 L16.23 19.03 L13.98 19.96 L13.58 22.48 L10.42 22.48 L10.02 19.96 L7.77 19.03 L5.70 20.53 L3.47 18.30 L4.97 16.23 L4.04 13.98 L1.52 13.58 L1.52 10.42 L4.04 10.02 L4.97 7.77 L3.47 5.70 L5.70 3.47 L7.77 4.97ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+const hGear=()=>`<a class="iconbtn" href="#/backup" aria-label="Settings and backup">${GEAR(24)}</a>`;
 
 VIEWS.items=r=>{if(r.q.f){S.ui.iflt=r.q.f==='low'?'need':r.q.f}
  const f=S.ui.iflt,q=S.ui.q.trim().toLowerCase();const a=active();
@@ -450,9 +451,9 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.5</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 1.6</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
- return{title:'Backup & settings',back:'#/home',tab:'none',html}};
+ return{title:'Settings',tab:'backup',html}};
 
 /* ---------- backup crypto & files ---------- */
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
