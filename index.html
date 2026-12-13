@@ -411,11 +411,12 @@ function reportData(){const p=period();const rows=calc(p.from,p.to);const low=ro
  const adjCount=S.txns.filter(t=>t.type==='adj'&&t.date>=p.from&&t.date<p.to).length;let monthly=null;
  if(p.kind==='Yearly'){monthly=MONTHS.map((n,k)=>{const f=`${p.key}-${pad(k+1)}-01`,t=k===11?`${+p.key+1}-01-01`:`${p.key}-${pad(k+2)}-01`;let r=0,i=0,a=0;for(const x of S.txns){if(x.date>=f&&x.date<t){if(x.type==='in')r+=x.qty;else if(x.type==='out')i+=x.qty;else a+=x.qty}}return{n,r,i,a}})}
  return{p,rows,low,out,adjCount,monthly}}
-VIEWS.reports=()=>{const u=S.ui;const d=reportData();const s=S.settings;const{p,rows}=d;
+VIEWS.reports=()=>{const u=S.ui;if(u.rkind&&u.rkind!=='summary')return moveReport();const d=reportData();const s=S.settings;const{p,rows}=d;
  const years=[...new Set([new Date().getFullYear(),...S.txns.map(t=>+t.date.slice(0,4))])].sort().reverse();
  const seg=(k,l)=>`<button class="${u.rmode===k?'on':''}" onclick="App.rmode('${k}')" aria-pressed="${u.rmode===k}">${l}</button>`;
  const tr=x=>`<tr><td>${esc(x.it.name)}<div class="t2" style="font-size:10px">${esc(x.it.unit)}</div></td><td>${fmt(x.o)}</td><td>${fmt(x.r)}</td><td>${fmt(x.i)}</td><td>${sgn(x.a)}</td><td><b>${fmt(x.c)}</b></td></tr>`;
  const html=`<div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="seg" role="group" aria-label="Report type">${seg('month','Monthly')}${seg('year','Yearly')}</div>
+ ${kindPick()}
  ${u.rmode==='month'?`<label class="f">Month<input type="month" value="${p.key}" max="${today().slice(0,7)}" onchange="App.rmonth(this.value)"></label>`:`<label class="f">Year<select onchange="App.ryear(this.value)">${years.map(y=>`<option ${String(y)===p.key?'selected':''}>${y}</option>`).join('')}</select></label>`}</div>
  <article id="report">
  <div class="rh"><img src="logo.png" alt="Maldives Police Service logo"><div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--navy)">MALDIVES POLICE SERVICE</div><div style="font-size:15px;font-weight:700;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.island)}, ${esc(s.atoll)}</div><div style="font-size:14px;font-weight:600;margin-top:4px">${p.kind} Stock Report · ${p.label}</div></div></div>
@@ -432,6 +433,34 @@ VIEWS.reports=()=>{const u=S.ui;const d=reportData();const s=S.settings;const{p,
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csv()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
  return{title:'Reports',html}};
+
+const KINDS=[['summary','Stock summary'],['out','Issued'],['in','Received']];
+function kindPick(){const u=S.ui;const k=u.rkind||'summary';return`<div class="chips" role="group" aria-label="Report">${KINDS.map(([v,l])=>`<button class="chip ${k===v?'on':''}" onclick="App.rkind('${v}')">${l}</button>`).join('')}</div>`}
+function moveData(){const u=S.ui;const p=period();const T=u.rkind;
+ let list=S.txns.filter(t=>t.type===T&&t.date>=p.from&&t.date<p.to&&(!u.ritemR||t.itemId===u.ritemR)).sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt));
+ const byItem={};for(const t of list){const it=item(t.itemId);const k=t.itemId;(byItem[k]=byItem[k]||{it,q:0,n:0}).q+=t.qty;byItem[k].n++}
+ return{p,T,list,totals:Object.values(byItem).sort((a,b)=>byName(a.it,b.it))}}
+function moveReport(){const u=S.ui,s=S.settings;const d=moveData();const{p,T,list,totals}=d;const out=T==='out';
+ const years=[...new Set([new Date().getFullYear(),...S.txns.map(t=>+t.date.slice(0,4))])].sort().reverse();
+ const seg=(k,l)=>`<button class="${u.rmode===k?'on':''}" onclick="App.rmode('${k}')" aria-pressed="${u.rmode===k}">${l}</button>`;
+ const title=(out?'Stock Issued Report':'Stock Received Report')+' · '+p.label;const sel=u.ritemR?item(u.ritemR):null;
+ const html=`<div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="seg" role="group" aria-label="Period">${seg('month','Monthly')}${seg('year','Yearly')}</div>
+ ${kindPick()}
+ <div class="two">${u.rmode==='month'?`<label class="f">Month<input type="month" value="${p.key}" max="${today().slice(0,7)}" onchange="App.rmonth(this.value)"></label>`:`<label class="f">Year<select onchange="App.ryear(this.value)">${years.map(y=>`<option ${String(y)===p.key?'selected':''}>${y}</option>`).join('')}</select></label>`}
+ <label class="f">Item<select onchange="App.ritemR(this.value)"><option value="">All items</option>${[...S.items].sort(byName).map(i=>`<option value="${i.id}" ${i.id===u.ritemR?'selected':''}>${esc(i.name)}</option>`).join('')}</select></label></div></div>
+ <article id="report">
+ <div class="rh"><img src="logo.png" alt="Maldives Police Service logo"><div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--navy)">MALDIVES POLICE SERVICE</div><div style="font-size:15px;font-weight:700;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.island)}, ${esc(s.atoll)}</div><div style="font-size:14px;font-weight:600;margin-top:4px">${esc(title)}</div>${sel?`<div class="t2">Item: ${esc(sel.name)} (${esc(sel.code)})</div>`:''}</div></div>
+ <div class="rmeta"><div><span>Reporting period</span><b>${p.label}</b></div><div><span>Date generated</span><b>${niceDT(new Date().toISOString())}</b></div><div><span>Prepared by</span><b>${esc(s.userName||'—')}</b></div><div><span>${out?'Times issued':'Times received'}</span><b>${fmt(list.length)}</b></div></div>
+ ${list.length?`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${out?'Items issued':'Items received'}</div><div class="tw"><table class="rep"><thead><tr><th>Date</th><th style="text-align:left">Item</th><th>Qty</th><th style="text-align:left">${out?'Issued to':'Received from'}</th><th style="text-align:left">${out?'Purpose':'Reference'}</th></tr></thead><tbody>
+ ${list.map(t=>{const it=item(t.itemId);return`<tr><td style="text-align:left;white-space:nowrap">${niceDate(t.date)}</td><td style="text-align:left;white-space:normal">${esc(it?it.name:'?')}<div class="t2" style="font-size:10px">${t.id}</div></td><td><b>${fmt(t.qty)}</b> <span class="t2" style="font-size:10px">${esc(it?it.unit:'')}</span></td><td style="text-align:left;white-space:normal">${esc(t.party||'—')}</td><td style="text-align:left;white-space:normal">${esc(out?(t.purpose||'—'):(t.ref||'—'))}${t.remarks?`<div class="t2" style="font-size:10px">${esc(t.remarks)}</div>`:''}</td></tr>`}).join('')}
+ </tbody></table></div></div>
+ <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Total per item</div><div class="tw"><table class="rep"><thead><tr><th>Item</th><th>Times</th><th>${out?'Total issued':'Total received'}</th></tr></thead><tbody>${totals.map(x=>`<tr><td>${esc(x.it.name)}</td><td>${fmt(x.n)}</td><td><b>${fmt(x.q)}</b> <span class="t2" style="font-size:10px">${esc(x.it.unit)}</span></td></tr>`).join('')}</tbody></table></div></div>`
+ :`<div class="empty" style="padding:12px">Nothing was ${out?'issued':'received'} in this period${sel?' for this item':''}.</div>`}
+ <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge<span id="revPrint">${s.reviewer?' · '+esc(s.reviewer):''}</span></div></div>
+ </article>
+ <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csvMove()">${ic('sheet')}Excel file</button></div>
+ <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
+ return{title:'Reports',html}}
 
 /* ---------- backup & settings ---------- */
 VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.now()-new Date(s.lastBackup))/864e5):null;
@@ -455,7 +484,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.1</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.2</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
@@ -528,6 +557,13 @@ const App={
  impCancel(){S.ui.imp=null;render()},
  async impGo(){const P=S.ui.imp;if(!P||!P.ok.length)return;try{const n=await importItems(P.ok);S.ui.imp=null;S.ui.iflt='all';toast(`${n} items added`);go('#/items')}catch(e){alert('Could not import: '+e.message)}},
  rev(v){$('#revPrint').textContent=v.trim()?' · '+v.trim():'';clearTimeout(App._rt);App._rt=setTimeout(()=>saveSettings({reviewer:v.trim()}).catch(()=>{}),400)},
+ rkind(k){S.ui.rkind=k;render()},ritemR(v){S.ui.ritemR=v;render()},
+ csvMove(){const d=moveData(),s=S.settings,p=d.p,out=d.T==='out';const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const sel=S.ui.ritemR?item(S.ui.ritemR):null;
+  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[(out?'Stock Issued Report':'Stock Received Report'),p.label],...(sel?[['Item',sel.name]]:[]),['Prepared by',s.userName],['Reviewed by (Station In-Charge)',s.reviewer||''],['Date generated',niceDT(new Date().toISOString())],[],
+   ['Date','Transaction','Item code','Item','Quantity','Unit',out?'Issued to':'Received from',out?'Purpose':'Reference','Remarks']];
+  for(const t of d.list){const it=item(t.itemId)||{};L.push([t.date,t.id,it.code,it.name,t.qty,it.unit,t.party,out?t.purpose:t.ref,t.remarks])}
+  L.push([],['Total per item'],['Item','Times','Total','Unit']);for(const x of d.totals)L.push([x.it.name,x.n,x.q,x.it.unit]);
+  deliver(`stock-${out?'issued':'received'}-${p.key}${sel?'-'+sel.code:''}.csv`,new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),false)},
  htype(k){S.ui.htype=k;render()},hmonth(v){S.ui.hmonth=v;render()},hitem(v){S.ui.hitem=v;render()},
  rmode(k){S.ui.rmode=k;render()},rmonth(v){if(v)S.ui.rmonth=v;render()},ryear(v){S.ui.ryear=v;render()},
  csv(){const d=reportData(),s=S.settings,p=d.p;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
