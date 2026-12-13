@@ -155,7 +155,7 @@ all(store){return new Promise((res,rej)=>{const q=DB.db.transaction(store).objec
 write(stores,fn){return new Promise((res,rej)=>{const t=DB.db.transaction(stores,'readwrite');try{fn(t)}catch(e){try{t.abort()}catch(_){}rej(e);return}
  t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Save was cancelled'))})}
 };
-const DEF={country:'Maldives',atoll:'Shaviyani Atoll',island:'Milandhoo',station:'Milandhoo Police Station',userName:'',lastBackup:null,reminderDays:7};
+const DEF={country:'Maldives',atoll:'Shaviyani Atoll',island:'Milandhoo',station:'Milandhoo Police Station',userName:'',lastBackup:null,reminderDays:7,reviewer:''};
 const S={items:[],txns:[],settings:{...DEF},seq:{},persisted:false,
  ui:{q:'',iflt:'all',htype:'all',hmonth:'',hitem:'',rtype:'out',ritem:'',rmode:'month',rmonth:'',ryear:'',remarks:''}};
 async function load(){await DB.open();S.items=await DB.all('items');S.txns=await DB.all('txns');const meta=await DB.all('meta');
@@ -399,7 +399,8 @@ VIEWS.reports=()=>{const u=S.ui;const d=reportData();const s=S.settings;const{p,
  ${d.monthly?`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Monthly comparison</div><div class="tw"><table class="rep"><thead><tr><th>Month</th><th>Received</th><th>Issued</th><th>Adj.</th></tr></thead><tbody>${d.monthly.map(m=>`<tr><td>${m.n}</td><td>${fmt(m.r)}</td><td>${fmt(m.i)}</td><td>${sgn(m.a)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  ${d.low.length||d.out.length?`<div style="font-size:12px;line-height:1.6">${d.out.length?`<div><b>Out of stock:</b> ${d.out.map(x=>esc(x.it.name)).join(', ')}</div>`:''}${d.low.length?`<div><b>Low stock:</b> ${d.low.map(x=>esc(x.it.name)+' ('+fmt(x.c)+')').join(', ')}</div>`:''}</div>`:''}
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Remarks</div><textarea class="noprint" id="rep_rem" aria-label="Remarks" placeholder="Optional remarks for this report" oninput="S.ui.remarks=this.value;$('#remarksPrint').textContent=this.value">${esc(u.remarks)}</textarea><div id="remarksPrint">${esc(u.remarks)||'—'}</div></div>
- <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge</div></div>
+ <label class="f noprint">Reviewed by <span class="o">(Station In-Charge name)</span><input id="rep_rev" value="${esc(s.reviewer||'')}" placeholder="Type the Station In-Charge's name" autocomplete="off" oninput="App.rev(this.value)"></label>
+ <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div><div>Reviewed by · Station In-Charge<span id="revPrint">${s.reviewer?' · '+esc(s.reviewer):''}</span></div></div>
  </article>
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csv()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
@@ -493,10 +494,11 @@ const App={
  impPaste(){const t=$('#imp_text').value;if(!t.trim())return toast('Paste your list first');S.ui.imp={...mapRows(parseCSV(t)),source:'your pasted list'};render()},
  impCancel(){S.ui.imp=null;render()},
  async impGo(){const P=S.ui.imp;if(!P||!P.ok.length)return;try{const n=await importItems(P.ok);S.ui.imp=null;S.ui.iflt='all';toast(`${n} items added`);go('#/items')}catch(e){alert('Could not import: '+e.message)}},
+ rev(v){$('#revPrint').textContent=v.trim()?' · '+v.trim():'';clearTimeout(App._rt);App._rt=setTimeout(()=>saveSettings({reviewer:v.trim()}).catch(()=>{}),400)},
  htype(k){S.ui.htype=k;render()},hmonth(v){S.ui.hmonth=v;render()},hitem(v){S.ui.hitem=v;render()},
  rmode(k){S.ui.rmode=k;render()},rmonth(v){if(v)S.ui.rmonth=v;render()},ryear(v){S.ui.ryear=v;render()},
  csv(){const d=reportData(),s=S.settings,p=d.p;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[p.kind+' Stock Report',p.label],['Prepared by',s.userName],['Date generated',niceDT(new Date().toISOString())],[],
+  const L=[['Maldives Police Service'],[s.station],[s.island+', '+s.atoll+', '+s.country],[p.kind+' Stock Report',p.label],['Prepared by',s.userName],['Reviewed by (Station In-Charge)',s.reviewer||''],['Date generated',niceDT(new Date().toISOString())],[],
    ['Item code','Item','Unit','Opening','Received','Issued','Adjustments','Closing','Minimum']];
   for(const x of d.rows)L.push([x.it.code,x.it.name,x.it.unit,x.o,x.r,x.i,x.a,x.c,x.it.min]);
   L.push(['','Total','',sum(d.rows,'o'),sum(d.rows,'r'),sum(d.rows,'i'),sum(d.rows,'a'),sum(d.rows,'c'),'']);
