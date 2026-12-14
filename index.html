@@ -96,10 +96,15 @@ table.rep th:first-child,table.rep td:first-child{text-align:left;white-space:no
 table.rep tfoot td{font-weight:700;background:#FAFAFA;border-bottom:0}
 .sign{display:flex;gap:24px;padding-top:18px}.sign div{flex:1;border-top:1px solid #A1A1AA;padding-top:6px;font-size:11px;color:var(--mut)}
 #remarksPrint{display:none}
+table.pwrap,table.pwrap>thead,table.pwrap>tbody,table.pwrap>tfoot,table.pwrap tr.pw,table.pwrap td.pw{display:block}.psp-top,.psp-bot{display:none}
 @media print{
- @page{size:A4;margin:14mm}
- body{background:#fff}
- header.top,nav.tabs,.noprint,.toast{display:none!important}
+ @page{size:A4;margin:0}
+ body{background:#fff;padding:0 14mm}
+ header.top,nav.tabs,.noprint,.toast,.ph{display:none!important}
+ #app{max-width:none;margin:0;min-height:0}
+ main{padding:0!important;display:block}
+ table.pwrap{display:table;width:100%;border-collapse:collapse}table.pwrap>thead{display:table-header-group}table.pwrap>tfoot{display:table-footer-group}table.pwrap>tbody{display:table-row-group}table.pwrap tr.pw{display:table-row}table.pwrap td.pw{display:table-cell;padding:0}
+ .psp-top{display:block!important;height:12mm}.psp-bot{display:block!important;height:16mm}
  main{padding:0}
  #report{border:0;padding:0}
  .tw{overflow:visible}
@@ -418,7 +423,7 @@ VIEWS.reports=()=>{const u=S.ui;if(u.rkind&&u.rkind!=='summary')return moveRepor
  const html=`<div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="seg" role="group" aria-label="Report type">${seg('month','Monthly')}${seg('year','Yearly')}</div>
  ${kindPick()}
  ${u.rmode==='month'?`<label class="f">Month<input type="month" value="${p.key}" max="${today().slice(0,7)}" onchange="App.rmonth(this.value)"></label>`:`<label class="f">Year<select onchange="App.ryear(this.value)">${years.map(y=>`<option ${String(y)===p.key?'selected':''}>${y}</option>`).join('')}</select></label>`}</div>
- <article id="report">
+ <table class="pwrap" role="presentation"><thead><tr class="pw"><td class="pw"><div class="psp-top"></div></td></tr></thead><tfoot><tr class="pw"><td class="pw"><div class="psp-bot"></div></td></tr></tfoot><tbody><tr class="pw"><td class="pw"><article id="report">
  <div class="rh"><img src="logo.png" alt="Maldives Police Service logo"><div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--navy)">MALDIVES POLICE SERVICE</div><div style="font-size:15px;font-weight:700;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.island)}, ${esc(s.atoll)}</div><div style="font-size:14px;font-weight:600;margin-top:4px">${p.kind} Stock Report · ${p.label}</div></div></div>
  <div class="rmeta"><div><span>Country</span><b>${esc(s.country)}</b></div><div><span>Reporting period</span><b>${p.label}</b></div><div><span>Prepared by</span><b>${esc(s.userName||'—')}</b></div><div><span>Date generated</span><b>${niceDT(new Date().toISOString())}</b></div></div>
  <div class="rmeta" style="grid-template-columns:repeat(3,1fr)"><div><span>Items</span><b>${fmt(rows.length)}</b></div><div><span>Total received</span><b>${fmt(sum(rows,'r'))}</b></div><div><span>Total issued</span><b>${fmt(sum(rows,'i'))}</b></div><div><span>Adjustments</span><b>${fmt(d.adjCount)}</b></div><div><span>Low stock at end</span><b>${d.low.length}</b></div><div><span>Out of stock at end</span><b>${d.out.length}</b></div></div>
@@ -429,7 +434,8 @@ VIEWS.reports=()=>{const u=S.ui;if(u.rkind&&u.rkind!=='summary')return moveRepor
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Remarks</div><textarea class="noprint" id="rep_rem" aria-label="Remarks" placeholder="Optional remarks for this report" oninput="S.ui.remarks=this.value;$('#remarksPrint').textContent=this.value">${esc(u.remarks)}</textarea><div id="remarksPrint">${esc(u.remarks)||'—'}</div></div>
  
  <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div>${revSign()}</div>
- </article>
+ ${repEnd()}
+ </article></td></tr></tbody></table>
  ${revControl()}
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csv()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
@@ -449,7 +455,7 @@ function moveReport(){const u=S.ui,s=S.settings;const d=moveData();const{p,T,lis
  ${kindPick()}
  <div class="two">${u.rmode==='month'?`<label class="f">Month<input type="month" value="${p.key}" max="${today().slice(0,7)}" onchange="App.rmonth(this.value)"></label>`:`<label class="f">Year<select onchange="App.ryear(this.value)">${years.map(y=>`<option ${String(y)===p.key?'selected':''}>${y}</option>`).join('')}</select></label>`}
  <label class="f">Item<select onchange="App.ritemR(this.value)"><option value="">All items</option>${[...S.items].sort(byName).map(i=>`<option value="${i.id}" ${i.id===u.ritemR?'selected':''}>${esc(i.name)}</option>`).join('')}</select></label></div></div>
- <article id="report">
+ <table class="pwrap" role="presentation"><thead><tr class="pw"><td class="pw"><div class="psp-top"></div></td></tr></thead><tfoot><tr class="pw"><td class="pw"><div class="psp-bot"></div></td></tr></tfoot><tbody><tr class="pw"><td class="pw"><article id="report">
  <div class="rh"><img src="logo.png" alt="Maldives Police Service logo"><div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--navy)">MALDIVES POLICE SERVICE</div><div style="font-size:15px;font-weight:700;color:var(--navy)">${esc(s.station)}</div><div class="t2">${esc(s.island)}, ${esc(s.atoll)}</div><div style="font-size:14px;font-weight:600;margin-top:4px">${esc(title)}</div>${sel?`<div class="t2">Item: ${esc(sel.name)} (${esc(sel.code)})</div>`:''}</div></div>
  <div class="rmeta"><div><span>Reporting period</span><b>${p.label}</b></div><div><span>Date generated</span><b>${niceDT(new Date().toISOString())}</b></div><div><span>Prepared by</span><b>${esc(s.userName||'—')}</b></div><div><span>${out?'Times issued':'Times received'}</span><b>${fmt(list.length)}</b></div></div>
  ${list.length?`<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${out?'Items issued':'Items received'}</div><div class="tw"><table class="rep"><thead><tr><th>Date</th><th style="text-align:left">Item</th><th>Qty</th><th style="text-align:left">${out?'Issued to':'Received from'}</th><th style="text-align:left">${out?'Purpose':'Reference'}</th></tr></thead><tbody>
@@ -458,7 +464,8 @@ function moveReport(){const u=S.ui,s=S.settings;const d=moveData();const{p,T,lis
  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">Total per item</div><div class="tw"><table class="rep"><thead><tr><th>Item</th><th>Times</th><th>${out?'Total issued':'Total received'}</th></tr></thead><tbody>${totals.map(x=>`<tr><td>${esc(x.it.name)}</td><td>${fmt(x.n)}</td><td><b>${fmt(x.q)}</b> <span class="t2" style="font-size:10px">${esc(x.it.unit)}</span></td></tr>`).join('')}</tbody></table></div></div>`
  :`<div class="empty" style="padding:12px">Nothing was ${out?'issued':'received'} in this period${sel?' for this item':''}.</div>`}
  <div class="sign"><div>Prepared by${s.userName?' · '+esc(s.userName):''}</div>${revSign()}</div>
- </article>
+ ${repEnd()}
+ </article></td></tr></tbody></table>
  ${revControl()}
  <div class="noprint" style="display:flex;flex-direction:column;gap:10px"><div class="btns"><button class="btn p" onclick="window.print()">${ic('print')}PDF / Print</button><button class="btn" onclick="App.csvMove()">${ic('sheet')}Excel file</button></div>
  <div class="hint">PDF: choose “Save as PDF” as the printer. Excel file opens in Excel or Google Sheets.</div></div>`;
@@ -467,6 +474,7 @@ function moveReport(){const u=S.ui,s=S.settings;const d=moveData();const{p,T,lis
 function rev(){const a=S.ui.rev||{};const s=S.settings;if(a.other)return{role:a.role??'',name:a.name||''};return{role:'Station In-Charge',name:s.reviewer||''}}
 const revText=()=>{const r=rev();return['Reviewed by',r.role,r.name].filter(Boolean).join(' · ')};
 function revSign(){return`<div>${esc(revText())}</div>`}
+const repEnd=()=>{const st=S.settings;return`<div class="rend" style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:6px;font-size:10px;color:var(--mut)"><span>${esc([st.station,st.island,st.atoll].filter(Boolean).join(', '))}</span><span>Printed ${niceDT(new Date().toISOString())}</span></div>`};
 function revControl(){const a=S.ui.rev||{},s=S.settings;
  return`<div class="card pad noprint" style="gap:10px"><div style="font-size:14px;font-weight:600">Reviewed by</div>
  <div class="seg" role="group" aria-label="Reviewed by"><button class="${a.other?'':'on'}" onclick="App.revOther(false)">Station In-Charge</button><button class="${a.other?'on':''}" onclick="App.revOther(true)">Someone else</button></div>
@@ -494,7 +502,7 @@ VIEWS.backup=()=>{const s=S.settings;const days=s.lastBackup?Math.floor((Date.no
  <div class="hint" style="font-size:13px">Deletes every item and every stock record on this phone. Station details are kept. This cannot be undone, so save a backup first if you may need the records.</div>
  <button class="btn danger" onclick="App.wipe()" ${S.items.length||S.txns.length?'':'disabled'}>Delete all stock data</button></section>
  <div class="sec">ABOUT</div>
- <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.4</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
+ <section class="card pad"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="Maldives Police Service logo" style="width:32px;height:40px;object-fit:contain"><div><div class="t1">Station Stock · version 2.5</div><div class="t2">Works offline · data stored on this phone${S.persisted?' · protected storage on':''}</div></div></div>
  <div class="note" style="border:0">${ic('info','width:16px;height:16px;margin-top:2px')}<span><b>Not an official Maldives Police Service app or service.</b> Internal stock tool for station admin staff.</span></div></section>`;
  return{title:'Settings',tab:'backup',html}};
 
